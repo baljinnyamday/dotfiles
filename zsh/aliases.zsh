@@ -79,6 +79,14 @@ ccsh() {
   print -z -- "$cmd"
 }
 
+# ? <question>: a short plain-text answer from Claude, printed in the terminal.
+alias '?'='noglob ccq'
+ccq() {
+  claude -p --tools "" --no-session-persistence --output-format text \
+    --system-prompt "Answer in a few short lines of plain text for a terminal: no markdown headings, no preamble." \
+    "$*" </dev/null
+}
+
 # --- claude code: opsx plan -> review -> apply pipeline, and small tasks ---
 # ccplan, ccreview, ccapply, ccdo, ccdoh are scripts in ../bin
 

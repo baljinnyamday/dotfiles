@@ -107,8 +107,8 @@ eval "$(zoxide init zsh)"
 eval "$(direnv hook zsh)"
 source <(fzf --zsh)
 # After fzf so atuin's Ctrl-R (full-screen history search, synced across machines) wins;
-# Up keeps the prefix search bound under Keys.
-eval "$(atuin init zsh --disable-up-arrow)"
+# Up keeps the prefix search bound under Keys; --disable-ai frees `?` for the `??` alias (Claude).
+eval "$(atuin init zsh --disable-up-arrow --disable-ai)"
 
 # --- Editor ---
 export EDITOR="cursor --wait"
