@@ -62,7 +62,7 @@ The planners differ because headless Cursor plan mode hangs, and headless agy ca
 - `ccas` — fzf-pick which `CLAUDE_CONFIG_DIR` all `cc*` aliases use (`~/.claude` default, `~/.ccw`, or type a new name to create `~/.claude-<name>`). Only affects the current terminal session — a new tab always starts back on default
 
 - `ccsh <what you want>` — Claude writes one shell command and pushes it onto your prompt line, unrun: enter runs it, Ctrl-C drops it, edit it first if you like. `ccsh find files over 100MB changed this week`. Question marks and `*` in the question are fine
-- `? <question>` — a short plain-text answer from Haiku (fast, for easy ones). `? what does git rebase --onto do`
+- `? <question>` — a short plain-text answer from Haiku (fast, for easy ones). It can look at the current folder with read-only commands (git status/log/show/worktree list, ls, wc) and file reads, and can change nothing. `? what does git rebase --onto do`
 - `?? <question>` — the same, from Opus, for harder questions
 
 ## Branch / worktree lifecycle
