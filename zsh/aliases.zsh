@@ -67,10 +67,10 @@ ccpr()   { git diff main...HEAD | claude -p "review this diff for bugs; be terse
 ccx()    { claude -p "explain @$1 concisely"; }
 ccj()    { claude -p "$1" --output-format json | jq -r '.result'; }
 
-# ?? <what you want>: Claude writes one shell command and puts it on your prompt line, unrun.
+# ccsh <what you want>: Claude writes one shell command and puts it on your prompt line, unrun.
 # Enter runs it, Ctrl-C drops it, or edit first. noglob keeps `*.ts` and a trailing `?` literal.
-alias '??'='noglob ccsh'
-ccsh() {
+alias ccsh='noglob _ccsh'
+_ccsh() {
   local cmd os="macOS with Homebrew"
   [[ $OSTYPE == darwin* ]] || os="$(. /etc/os-release && echo "$PRETTY_NAME") with pacman/yay${XDG_CURRENT_DESKTOP:+, $XDG_CURRENT_DESKTOP on $XDG_SESSION_TYPE}"
   cmd=$(claude -p --tools "" --no-session-persistence --output-format text \
@@ -79,10 +79,12 @@ ccsh() {
   print -z -- "$cmd"
 }
 
-# ? <question>: a short plain-text answer from Claude, printed in the terminal.
-alias '?'='noglob ccq'
+# ? <question>: quick answer from Haiku. ?? <question>: Opus, for the hard ones.
+alias '?'='noglob ccq haiku'
+alias '??'='noglob ccq opus'
 ccq() {
-  claude -p --tools "" --no-session-persistence --output-format text \
+  local model=$1; shift
+  claude -p --model "$model" --tools "" --no-session-persistence --output-format text \
     --system-prompt "Answer in a few short lines of plain text for a terminal: no markdown headings, no preamble." \
     "$*" </dev/null
 }
