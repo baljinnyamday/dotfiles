@@ -73,24 +73,29 @@ alias ccsh='noglob _ccsh'
 _ccsh() {
   local cmd os="macOS with Homebrew"
   [[ $OSTYPE == darwin* ]] || os="$(. /etc/os-release && echo "$PRETTY_NAME") with pacman/yay${XDG_CURRENT_DESKTOP:+, $XDG_CURRENT_DESKTOP on $XDG_SESSION_TYPE}"
-  cmd=$(claude -p --tools "" --strict-mcp-config --no-session-persistence --output-format text \
+  cmd=$(claude -p --tools "" --setting-sources user --strict-mcp-config --no-session-persistence --output-format text \
     --system-prompt "You write zsh one-liners for $os. Prefer rg, fd, eza, bat, sd, jq, yq when they fit. Reply with the command only: no backticks, no explanation." \
     "$*" </dev/null) || return 1
   print -z -- "$cmd"
 }
 
 # ? <question>: quick answer from Haiku. ?? <question>: Opus, for the hard ones.
-# It may look around the current folder, but only with the read-only commands below;
-# dontAsk denies everything else. --strict-mcp-config skips MCP servers (~2s faster start).
+# It may look around the current folder with file reads and the exact commands below; dontAsk
+# denies everything else. Exact, not `git log:*`: git log/show take --output=<file> (or --out=).
+# --setting-sources user: a cloned repo's .claude/settings.json can't add hooks or permissions.
+# --strict-mcp-config skips MCP servers (~2s faster start).
 alias '?'='noglob ccq haiku'
 alias '??'='noglob ccq opus'
 ccq() {
   local model=$1; shift
-  local -a readonly_cmds=("Bash(git status:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(git worktree list:*)"
-    "Bash(git branch --show-current)" "Bash(git remote -v)" "Bash(ls:*)" "Bash(wc:*)" "Bash(pwd)" "Bash(which:*)")
+  local -a readonly_cmds=("git status" "git status --short" "git log --oneline -20" "git worktree list"
+    "git branch --show-current" "git remote -v" "pwd")
+  local -a allow=("Bash(ls:*)" "Bash(wc:*)" "Bash(which:*)")
+  local c; for c in $readonly_cmds; do allow+=("Bash($c)"); done
   claude -p --model "$model" --tools "Bash,Read,Grep,Glob" --permission-mode dontAsk \
-    --allowedTools "${readonly_cmds[@]}" --strict-mcp-config --no-session-persistence --output-format text \
-    --system-prompt "Answer in a few short lines of plain text for a terminal: no markdown. You may check the current folder with read-only commands, run from here without -C; never change anything. Keep tool use to a minimum." \
+    --allowedTools "${allow[@]}" \
+    --setting-sources user --strict-mcp-config --no-session-persistence --output-format text \
+    --system-prompt "Answer in a few short lines of plain text for a terminal: no markdown. You may read files in the current folder and run only these commands, exactly as written: ${(j:, :)readonly_cmds}, plus ls, wc and which with any arguments. Everything else is denied. Never change anything. Keep tool use to a minimum." \
     "$*" </dev/null
 }
 
