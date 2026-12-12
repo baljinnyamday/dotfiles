@@ -117,9 +117,17 @@ Opt-in, both need root:
 ```sh
 # Caps Lock: tap for Esc, hold for Ctrl, in every app and the TTY
 sudo install -Dm644 linux/keyd.conf /etc/keyd/default.conf && sudo systemctl enable --now keyd
-# compressed swap in RAM (macOS compresses memory by default; without it a runaway build freezes the box)
-sudo pacman -S zram-generator && printf '[zram0]\nzram-size = ram / 4\n' | sudo tee /etc/systemd/zram-generator.conf \
-  && sudo systemctl daemon-reload && sudo systemctl start systemd-zram-setup@zram0
+# compressed swap in RAM (macOS compresses memory by default; without it a runaway build freezes the box),
+# zswap off (it caches in front of zram and defeats it), and earlyoom to close the biggest app before RAM
+# runs out, never the session or remote access. zram starts at the next boot.
+sudo pacman -S zram-generator earlyoom \
+  && printf '[zram0]\nzram-size = ram / 4\ncompression-algorithm = zstd\n' | sudo tee /etc/systemd/zram-generator.conf \
+  && echo 'w /sys/module/zswap/parameters/enabled - - - - N' | sudo tee /etc/tmpfiles.d/zswap-off.conf \
+  && echo "EARLYOOM_ARGS=\"-r 3600 -n --avoid '(^|/)(init|systemd|Xorg|sshd|i3|lightdm|tailscaled|rustdesk|claude)\$'\"" \
+     | sudo tee /etc/default/earlyoom && sudo systemctl enable --now earlyoom
+# weekly mirror ranking near Singapore (keeps a backup of the current list)
+sudo cp /etc/pacman.d/mirrorlist{,.bak} && printf -- '--save /etc/pacman.d/mirrorlist\n--protocol https\n--country SG,JP,HK,TW\n--latest 10\n--sort rate\n' \
+  | sudo tee /etc/xdg/reflector/reflector.conf && sudo systemctl enable --now reflector.timer
 ```
 
 **Per machine, not in the repo:** `~/.gitconfig.local`, `~/.zshrc.local`, `~/.XCompose` (Caps Lock

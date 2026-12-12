@@ -1,0 +1,18 @@
+# topgrade: `topgrade` updates everything in one go (repo + AUR packages, npm/pnpm/uv tools, Claude Code,
+# flatpak, editor plugins...). `topgrade --dry-run` lists the steps without running them.
+[misc]
+disable = [
+  "containers",  # would re-pull every Docker image
+  "ollama",      # would re-pull every model
+  "tailscale",   # pacman updates it; restarting tailscaled here could drop the remote session
+  "git_repos",   # would git pull ~/dotfiles and the agent repos; those are pulled by hand
+  "self_update", # topgrade-bin is an AUR package, yay updates it
+  "config_update", # runs pacdiff; .pacnew files need a look first (pacman.conf, locale.gen, lightdm.conf keep local edits)
+]
+
+[linux]
+arch_package_manager = "yay"
+
+[post_commands]
+# what `sysup` ran after yay -Syu: drop orphan packages, list apps still running replaced binaries
+"Orphans and stale apps" = "yay -Yc && stale"

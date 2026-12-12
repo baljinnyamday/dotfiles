@@ -31,6 +31,9 @@ $line_break$character"""
 
 # Give up on any module that takes longer than this rather than stall the prompt.
 command_timeout = 300
+# The directory scan normally takes <1ms, but a cold disk cache (first prompt
+# after boot) can blow past the 30ms default and print a warning.
+scan_timeout = 100
 
 palette = 'catppuccin_mocha'
 

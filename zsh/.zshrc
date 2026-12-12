@@ -24,30 +24,39 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME:$PATH" ;;
 esac
 
-# --- Node (nvm) ---
-# Sourcing nvm.sh costs ~1s per shell, so put the default Node on PATH directly
-# and only load nvm itself the first time `nvm` is run.
-export NVM_DIR="$HOME/.nvm"
-() {
-  local want=""
-  [[ -r $NVM_DIR/alias/default ]] && want=$(<$NVM_DIR/alias/default)
-  [[ $want == (node|stable|lts/*) ]] && want=""   # "latest" aliases -> newest installed
-  local -a bins=($NVM_DIR/versions/node/v${want#v}*/bin(N/nOn))
-  (( $#bins )) && path=($bins[1] $path)
-}
-nvm() {
-  unfunction nvm
-  # Homebrew, a git clone in ~/.nvm, or the AUR package
-  local dir
-  for dir in /opt/homebrew/opt/nvm $NVM_DIR /usr/share/nvm; do
-    [[ -s $dir/nvm.sh ]] || continue
-    . "$dir/nvm.sh"
-    [ -s "$dir/etc/bash_completion.d/nvm" ] && . "$dir/etc/bash_completion.d/nvm"
-    [ -s "$dir/bash_completion" ] && . "$dir/bash_completion"
-    break
-  done
-  nvm "$@"
-}
+# --- Node ---
+if (( $+commands[fnm] )); then
+  # fnm: cd into a project and Node switches to its .nvmrc (looked up the tree); elsewhere it's
+  # `fnm default`. Global npm CLIs (oxlint, mmdc, pyright...) live in one prefix shared by every
+  # Node version, so a project pinned to an older Node still has them.
+  eval "$(fnm env --use-on-cd --version-file-strategy=recursive --shell zsh)"
+  export NPM_CONFIG_PREFIX=$HOME/.local/share/npm-global
+  path=($NPM_CONFIG_PREFIX/bin $path)
+else
+  # nvm (the Mac). Sourcing nvm.sh costs ~1s per shell, so put the default Node on PATH directly
+  # and only load nvm itself the first time `nvm` is run.
+  export NVM_DIR="$HOME/.nvm"
+  () {
+    local want=""
+    [[ -r $NVM_DIR/alias/default ]] && want=$(<$NVM_DIR/alias/default)
+    [[ $want == (node|stable|lts/*) ]] && want=""   # "latest" aliases -> newest installed
+    local -a bins=($NVM_DIR/versions/node/v${want#v}*/bin(N/nOn))
+    (( $#bins )) && path=($bins[1] $path)
+  }
+  nvm() {
+    unfunction nvm
+    # Homebrew, a git clone in ~/.nvm, or the AUR package
+    local dir
+    for dir in /opt/homebrew/opt/nvm $NVM_DIR /usr/share/nvm; do
+      [[ -s $dir/nvm.sh ]] || continue
+      . "$dir/nvm.sh"
+      [ -s "$dir/etc/bash_completion.d/nvm" ] && . "$dir/etc/bash_completion.d/nvm"
+      [ -s "$dir/bash_completion" ] && . "$dir/bash_completion"
+      break
+    done
+    nvm "$@"
+  }
+fi
 
 # --- History ---
 # Big, shared, de-duplicated history; zsh-autosuggestions draws from it
@@ -69,6 +78,9 @@ autoload -Uz compinit
   if [[ -n $dump(#qN.mm+60) ]]; then compinit && touch $dump; else compinit -C; fi
 }
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
+# fzf-tab: Tab shows completions as an fzf list (type to filter). Needs compinit above, and must
+# load before the plugins that wrap widgets (autosuggestions, syntax highlighting) further down.
+[ -f /usr/share/zsh/plugins/fzf-tab-git/fzf-tab.plugin.zsh ] && source /usr/share/zsh/plugins/fzf-tab-git/fzf-tab.plugin.zsh
 
 # --- Keys ---
 # PC-keyboard keys zsh leaves unbound (Home, End, Delete, ctrl+arrows), and Up/Down that search
@@ -172,3 +184,4 @@ ccw() { CLAUDE_CONFIG_DIR="$HOME/.ccw" claude "$@"; }
 
 # Dedupe once more: `export PATH=...` lines bypass typeset -U (.zprofile also adds ~/.local/bin)
 path=($path)
+

@@ -41,6 +41,8 @@ sd
 jq
 go-yq
 ast-grep
+xh                     # curl for APIs: xh POST :3000/login user=x
+lnav                   # log viewer: colours, filters, SQL; docker logs app 2>&1 | lnav
 
 # --- terminal, editor, font ---
 ghostty
@@ -50,7 +52,7 @@ ttf-jetbrains-mono-nerd
 
 # --- languages and build tools ---
 python
-nvm                    # Node versions; .zshrc puts the default on PATH without loading nvm
+fnm                    # Node versions: switches to a project's .nvmrc on cd (.zshrc)
 go
 llvm
 clang
@@ -91,6 +93,8 @@ xclip                  # clipboard for pbcopy/pbpaste (linux/bin)
 libnotify              # notify-send, used by bin/notify
 lsof
 pacman-contrib         # paccache.timer keeps the package cache small (mole/brew cleanup)
+zram-generator         # compressed swap in RAM: /etc/systemd/zram-generator.conf (zswap off in /etc/tmpfiles.d)
+earlyoom               # closes the biggest app before RAM runs out, so the box never freezes: /etc/default/earlyoom
 
 # --- containers ---
 docker
@@ -104,6 +108,9 @@ i3blocks
 i3lock                 # blur-lock
 lightdm                # login screen (autologin into i3)
 rofi                   # launcher, power menu, keyhint
+rofi-calc              # $mod+= calculator
+rofimoji               # $mod+. emoji picker
+autotiling             # new windows split along the longer side
 dunst                  # notifications
 feh                    # wallpaper
 dex                    # starts ~/.config/autostart entries
@@ -152,6 +159,8 @@ zed
 steam                  # needs [multilib] in /etc/pacman.conf
 
 [aur]
+topgrade-bin           # `topgrade` updates everything: pacman, AUR, npm/pnpm/uv tools, Claude Code
+fzf-tab-git            # Tab completion as an fzf list (.zshrc)
 google-chrome          # web-app pages: $mod+c/o/g/t/n/y
 zen-browser-bin        # $mod+b, the default browser
 localsend-bin          # AirDrop between this PC and the Mac

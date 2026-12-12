@@ -60,6 +60,8 @@ else
   link linux/dunst/dunstrc      .config/dunst/dunstrc
   link linux/xprofile           .xprofile
   link linux/xinitrc            .xinitrc
+  link linux/topgrade.toml      .config/topgrade.toml
+  link linux/makepkg.conf       .config/pacman/makepkg.conf
   link linux/gtk/gtk-3.0-settings.ini .config/gtk-3.0/settings.ini
   link linux/gtk/gtk-4.0-settings.ini .config/gtk-4.0/settings.ini
   # Overrides the package's LibrePods launcher entry so it runs linux/bin/librepods-open
@@ -110,6 +112,12 @@ else
   if ! cmp -s "$REPO/linux/xorg-keyrepeat.conf" "$keyrepeat"; then
     sudo install -Dm644 "$REPO/linux/xorg-keyrepeat.conf" "$keyrepeat" && echo "installed $keyrepeat (log out and back in)" \
       || echo "skipped   $keyrepeat (needs sudo)"
+  fi
+  # Keyboard layouts (us + mn, Win+Space switches) and Caps Lock as Compose, set through localectl so
+  # X applies them to every keyboard it adds; a setxkbmap at login is lost when a keyboard replugs.
+  if ! localectl status | grep -q 'X11 Layout: us,mn'; then
+    sudo localectl --no-convert set-x11-keymap us,mn pc105 "" grp:win_space_toggle,compose:caps \
+      && echo "set keyboard layouts (log out and back in)" || echo "skipped   keyboard layouts (needs sudo)"
   fi
 fi
 
