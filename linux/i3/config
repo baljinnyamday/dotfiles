@@ -69,6 +69,12 @@ floating_modifier $mod
 # switch/iterate between workspaces
 bindsym $mod+Tab workspace next
 bindsym $mod+Shift+Tab workspace prev
+# pressing the key of the workspace you're on jumps back to the previous one
+workspace_auto_back_and_forth yes
+
+# marks, like vim's: $mod+; then a letter tags the focused window, $mod+' then that letter jumps to it
+bindsym $mod+semicolon exec --no-startup-id i3-input -F 'mark --replace %s' -l 1 -P 'Mark: '
+bindsym $mod+apostrophe exec --no-startup-id i3-input -F '[con_mark="^%s$"] focus' -l 1 -P 'Go to: '
 
 # switch to workspace
 bindsym $mod+1    workspace  $ws1
@@ -182,6 +188,11 @@ for_window [instance="^ghostty-dropdown$"] floating enable, border pixel 2, resi
 exec --no-startup-id ghostty --class=com.mitchellh.ghostty.dropdown --x11-instance-name=ghostty-dropdown --gtk-single-instance=false
 bindsym $mod+grave [instance="^ghostty-dropdown$"] scratchpad show, move position center
 
+# shoppy's JD price check (~/shoppy, `shoppy.py jd`) needs a real Chrome window, since JD blocks headless
+# browsers; keep it out of sight and never let it take focus. It closes itself when the check ends.
+no_focus [class="^shoppy-bg$"]
+for_window [class="^shoppy-bg$"] move scratchpad
+
 # kill focused window
 bindsym $mod+q kill
 
@@ -281,7 +292,7 @@ bindsym XF86AudioPrev exec playerctl previous
 ## logged in). Chrome names those windows after the URL; the assign rules further down match the same names.
 set $page exec --no-startup-id ~/.config/i3/scripts/page
 bindsym $mod+w workspace W
-bindsym $mod+c $page C '[instance="^claude.ai$"]' google-chrome-stable --app=https://claude.ai
+bindsym $mod+c $page C '[class="^com.anthropic.Claude$"]' claude-desktop
 bindsym $mod+m $page M '[class="(?i)^slack$"]' slack
 bindsym $mod+i $page I '[class="(?i)^cursor$"]' cursor
 bindsym $mod+o $page O '[instance="^outlook.office.com__mail$"]' google-chrome-stable --app=https://outlook.office.com/mail/
@@ -338,7 +349,7 @@ set $ws10 "10"
 
 # app pages: their windows land there however they were opened (AeroSpace's on-window-detected).
 # Numbered workspaces stay free for anything, as on the Mac.
-assign [instance="^claude.ai$"] C
+assign [class="^com.anthropic.Claude$"] C
 assign [class="(?i)^slack$"] M
 assign [class="(?i)^cursor$"] I
 assign [instance="^outlook.office.com__mail$"] O
@@ -433,10 +444,9 @@ exec --no-startup-id dbus-launch dunst --config ~/.config/dunst/dunstrc
 # alternative if you installed aside with XFCE4:
 # exec --no-startup-id /usr/lib/xfce4/notifyd/xfce4-notifyd &
 
-# autotiling script
-# https://github.com/nwg-piotr/autotiling
-# `yay -S autotiling ;) (it is in AUR)
-#exec_always --no-startup-id autotiling
+# autotiling: each new window splits the focused one along its longer side, so tiles stay roughly
+# square without $mod+h/$mod+v. It exits when i3 restarts, so exec_always starts a fresh one.
+exec_always --no-startup-id autotiling
 
 # Autostart apps as you like
 #exec --no-startup-id sleep 2 && xfce4-terminal
@@ -606,6 +616,11 @@ bindsym $mod+Shift+d exec rofi -show window \
 #bindsym F10 exec rofi -show window \
 #		-config ~/.config/rofi/rofidmenu.rasi
 
+# calculator and emoji picker (rofi-calc, rofimoji); Enter copies the result / types the emoji
+bindsym $mod+equal exec --no-startup-id rofi -show calc -modi calc -no-show-match -no-sort \
+		-calc-command "echo -n '{result}' | xclip -selection clipboard" -config ~/.config/rofi/rofidmenu.rasi
+bindsym $mod+period exec --no-startup-id rofimoji
+
 ## rofi bindings to manage clipboard (install rofi-greenclip from the AUR)
 
 #exec --no-startup-id greenclip daemon>/dev/null
@@ -621,13 +636,11 @@ bindsym Ctrl+$mod+Print exec --no-startup-id maim --format=png --window $(xdotoo
 # flameshot, not maim --select: slop dies when an open app menu holds the mouse grab, and flameshot
 # freezes the screen first, so the menu stays in the shot.
 bindsym $mod+Shift+s exec --no-startup-id flameshot gui --clipboard --accept-on-select
-# Caps Lock is the Compose key: Caps, Space, e types the text set in ~/.XCompose (per machine, see
-# README). Enabling linux/keyd.conf turns Caps into Esc/Ctrl below X, and this stops working.
-exec --no-startup-id setxkbmap -layout 'us,mn' -variant qwerty -option 'grp:win_space_toggle,compose:caps'
-# key repeat matching the Mac: 250 ms delay, then 60/s. Stopgap until ~/dotfiles/install.sh has
-# copied linux/xorg-keyrepeat.conf into /etc/X11/xorg.conf.d (that also survives replug and suspend);
-# delete these lines then. Keep the numbers the same as that file.
-exec_always --no-startup-id sleep 1 && xset r rate 250 60
+# Keyboard: us + mn layouts (Win+Space switches) and Caps Lock as the Compose key (Caps, Space, e
+# types the text set in ~/.XCompose, per machine, see README) are set system-wide by install.sh
+# (localectl), and key repeat by linux/xorg-keyrepeat.conf. X applies both to every keyboard it
+# adds, so a replugged keyboard keeps them; a setxkbmap line here only ran once at login.
+# Enabling linux/keyd.conf turns Caps into Esc/Ctrl below X, and Compose stops working.
 
 # mouse speed, by device name: xinput's numeric ids change between boots
 exec --no-startup-id xinput set-prop 'pointer:BenQ ZOWIE BenQ ZOWIE Gaming Mouse' 'libinput Accel Speed' -0.7
